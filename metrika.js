@@ -7,7 +7,7 @@ ym(ID,'init',{ssr:true,clickmap:true,referrer:document.referrer,url:location.hre
 var goal=function(n,p){window.STAT_LOG&&STAT_LOG.push([n,p]);if(on&&window.ym)ym(ID,'reachGoal',n,p)};
 var list=function(id){goal('cheklist',{cheklist:id})};
 addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#shelf button[data-id]');if(b)return list(b.dataset.id);
-var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(a.id==='vsave')goal('pdf');else if(h.indexOf('https://t.me/')===0)goal('telegram');else if(h.indexOf('tel:')===0)goal('phone')},true);
+var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(a.id==='vsave')goal('pdf');else if(h.indexOf('https://t.me/')===0)goal('telegram',a.id==='vgo'?{posle_cheklista:location.hash.slice(1)}:undefined);else if(h.indexOf('tel:')===0)goal('phone')},true);
 addEventListener('DOMContentLoaded',function(){
 var id=location.hash.slice(1);if(id&&(window.CHEKLISTY||[]).some(function(c){return c.id===id}))list(id);
 var s=document.getElementById('statbtn');if(s){var t=function(){s.textContent=get()==='off'?'Включить статистику':'Отключить статистику'};t();s.onclick=function(){set(get()==='off'?'ok':'off');t()}}
