@@ -77,13 +77,18 @@ a{color:inherit}
 .way li::before{content:counter(w);width:36px;height:36px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;font:italic 700 20px/1 var(--draft);background:#fff;z-index:1}
 .way li:not(:last-child)::after{content:"";position:absolute;left:17px;top:36px;bottom:0;border-left:2px solid var(--line)}
 .way h3{font-size:20px;line-height:1.3;padding-top:4px;font-weight:600}.way p{margin-top:4px;color:var(--soft)}
-@media(max-width:860px){#film{display:block}#stage{height:44vh;height:44svh;z-index:5;border-bottom:1.5px solid var(--line)}
-.story{padding-inline:20px}.ch{min-height:58vh;padding-block:36px;scroll-margin-top:44svh}.ch h1{font-size:clamp(29px,8vw,44px)}.ch h1+p{margin:14px 0 18px;font-size:16.5px}.ch.first{min-height:calc(56svh - 60px);padding-block:22px;justify-content:flex-start}}
-body.flat #stage{display:none}body.flat #film{display:block}
+@media(max-width:860px){#film{display:block;position:relative;padding-top:44vh;padding-top:44svh}#stage{position:absolute;top:0;left:0;right:0;height:44vh;height:44svh;z-index:5;border-bottom:1.5px solid var(--line)}
+#stage.mini{position:fixed;z-index:30;top:auto;left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom) + var(--ck,0px));width:min(36vw,168px);height:auto;aspect-ratio:4/3;border:2px solid var(--line);transition:bottom .25s}
+#stage.mini #gl{pointer-events:none}#stage.mini #play,#stage.shut{display:none}
+#stage.mini #big{display:block}#stage.mini #shut{display:grid}
+.story{padding-inline:20px}.ch{min-height:0;padding-block:32px}.ch h1{font-size:clamp(29px,8vw,44px)}.ch h1+p{margin:14px 0 18px;font-size:16.5px}.ch.first{min-height:calc(56svh - 60px);padding-block:22px;justify-content:flex-start}}
+#big,#shut{display:none;position:absolute;border:0;padding:0;background:none;cursor:pointer}#big{inset:0;width:100%;height:100%}
+#shut{top:0;right:0;width:44px;height:44px;place-items:start end}#shut::before{content:"";width:26px;height:26px;background:linear-gradient(45deg,transparent 46%,#12181b 46% 54%,transparent 54%) center/14px 14px no-repeat,linear-gradient(-45deg,transparent 46%,#12181b 46% 54%,transparent 54%) center/14px 14px no-repeat,#fff}
+body.flat #stage{display:none}body.flat #film{display:block;padding-top:0}
 </style>
 <main id="top">
 <section id="film">
-<div id="stage"><canvas id="gl" role="img" aria-label="Дом строится сам: от чертежа и котлована до готового дома с огнями в окнах"></canvas><button id="play" type="button" aria-label="Остановить анимацию"></button></div>
+<div id="stage"><canvas id="gl" role="img" aria-label="Дом строится сам: от чертежа и котлована до готового дома с огнями в окнах"></canvas><button id="play" type="button" aria-label="Остановить анимацию"></button><button id="big" type="button" aria-label="Показать анимацию крупно"></button><button id="shut" type="button" aria-label="Закрыть окошко с анимацией"></button></div>
 <div class="story">
 <div class="ch first"><h1>Проекты частных домов, по которым можно строить</h1><p>Проектируем дома в составе АР и КР: планировки, фасады, фундамент, стены, перекрытия и кровлю. Во время строительства консультируем заказчика и бригаду по чертежам.</p><div class="btns"><a class="btn" href="#brief">Обсудить проект</a><a class="btn alt" href="#cheklisty">Чек-листы</a></div></div>
 <div class="ch" id="about"><h2>Архитектура и конструкции в одном проекте</h2><p>Архитектурный раздел (АР) задаёт планировку, фасады, размеры проёмов и отметки этажей. Конструктивный раздел (КР) содержит расчёт несущих конструкций, армирование, узлы и спецификации материалов.</p><p>Разделы выпускаем согласованными между собой: проёмы, оси и отметки в АР совпадают с КР. Узлы прорабатываем с учётом того, как их будут собирать на площадке.</p><p>Когда начинается стройка, остаёмся на связи: разъясняем чертежи, отвечаем на вопросы бригады и проверяем расчётом замены материалов и отступления от проекта.</p><div class="me"><img src="azat.jpg" width="640" height="800" alt="Азат Камалиев, инженер-конструктор, на объекте в каске"><div><b>Азат Камалиев</b><p>Инженер-конструктор. Выполнено более 100 проектов домов.</p></div></div></div>
@@ -514,7 +519,7 @@ const T0=2.8,TB=TT[480],TH=8,TR=3.2,ALL=T0+TB+TH+TR;let clock=0,play=!calm,raf=0
 const stageU=t=>{let a=0,b=480;while(b-a>1){const m=(a+b)>>1;TT[m]>t?b=m:a=m}return(a+(t-TT[a])/(TT[b]-TT[a]))/40};
 const at=t=>t<T0?0:t<T0+TB?stageU(t-T0):t<T0+TB+TH?N:N*(1-sm((t-T0-TB-TH)/TR));
 const setPr=()=>{R.setPixelRatio(pr);R.setSize(W,H,false)};
-const size=()=>{W=stage.clientWidth;H=stage.clientHeight;if(!W||!H)return;pr=pr||Math.min(devicePixelRatio||1,1.6);setPr();wake()};
+const size=()=>{W=stage.clientWidth;H=stage.clientHeight;if(!W||!H)return;pr=pr||Math.min(devicePixelRatio||1,1.6);setPr();if(ready)paint(at(clock));wake()};let ready=false;
 function tick(t){raf=0;const ms=t-last,d=Math.min(.05,ms/1000||.016);last=t;if(!vis)return;
 if(play){clock+=d;if(clock>=ALL){clock-=ALL}draw=Math.max(draw,Math.min(1,clock/2.2));
 // не успевает: снижаем чёткость; если не помогло, возвращаем как было
@@ -534,7 +539,13 @@ const night=$('night');let shot='';const snap=()=>{const w=night.clientWidth,h=n
 const io=new IntersectionObserver(e=>{if(e.some(i=>i.isIntersecting))snap()},{rootMargin:'600px'});io.observe(night);const rn=new ResizeObserver(()=>{if(night.getBoundingClientRect().top<innerHeight+600)snap()});rn.observe(night);
 // прогрев: шейдеры, текстуры и геометрия загружаются сразу, а не рывками по ходу стройки
 {for(const f of acts)f(0);cam.position.set(30,20,30);cam.lookAt(0,0,0);cam.far=200;cam.updateProjectionMatrix();const v=[];scene.traverse(o=>{v.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});R.setSize(64,64,false);R.shadowMap.needsUpdate=true;R.render(scene,cam);for(const[o,a,b]of v){o.visible=a;o.frustumCulled=b}}
-size();window.FILM={go(u){draw=1;paint(u,{full:1})},draw(d){draw=d;paint(0,{full:1})},snap,info:()=>R.info.render.calls+' / '+R.info.render.triangles};
+// телефон: при прокрутке анимация уходит в маленькое окошко в углу
+{const mq=matchMedia('(max-width:860px)'),mark=document.createElement('i');mark.style.cssText='position:absolute;top:0;left:0;width:1px;height:44vh;pointer-events:none';$('film').append(mark);let up=true,inside=true,shut=false;
+const set=()=>{const m=mq.matches&&!up;stage.classList.toggle('mini',m&&!shut&&inside);stage.classList.toggle('shut',m&&(shut||!inside))};
+new IntersectionObserver(e=>{up=e[e.length-1].isIntersecting;if(up)shut=false;set()},{rootMargin:'-90px 0px 0px 0px'}).observe(mark);
+new IntersectionObserver(e=>{inside=e[e.length-1].isIntersecting;set()},{rootMargin:'-99% 0px 0px 0px'}).observe($('film'));
+mq.addEventListener('change',set);$('shut').addEventListener('click',()=>{shut=true;set()});$('big').addEventListener('click',()=>scrollTo({top:0,behavior:calm?'auto':'smooth'}))}
+size();ready=true;window.FILM={go(u){draw=1;paint(u,{full:1})},draw(d){draw=d;paint(0,{full:1})},snap,info:()=>R.info.render.calls+' / '+R.info.render.triangles};
 };
 try{film3d()}catch(e){console.error(e);document.body.classList.add('flat')}
 </script>
