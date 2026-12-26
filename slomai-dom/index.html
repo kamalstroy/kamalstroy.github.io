@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сломай дом: игра, сколько снега выдержит крыша | Камалстрой</title>
+<script src="../metrika.js"></script><meta name="description" content="Бесплатная 3D-игра про крышу частного дома: добавь снег и ветер, поменяй шаг и сечение стропил и посмотри, когда крыша рухнет."><link rel="canonical" href="https://kamalstroy.github.io/slomai-dom/">
+<link rel="icon" href="../favicon.ico" sizes="32x32"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="ru_RU"><meta property="og:site_name" content="Камалстрой"><meta property="og:title" content="Сломай дом: сколько снега выдержит твоя крыша?"><meta property="og:description" content="Бесплатная 3D-игра про крышу частного дома: добавь снег и ветер, поменяй шаг и сечение стропил и посмотри, когда крыша рухнет."><meta property="og:url" content="https://kamalstroy.github.io/slomai-dom/"><meta property="og:image" content="https://kamalstroy.github.io/slomai-dom/og.jpg">
+<style>
+@font-face{font-family:Geologica;src:url(../fonts/geologica-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Geologica;src:url(../fonts/geologica-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ink:#231a2b;--dim:#6a5c70;--paper:#fffaf6;--rose:#f6d3c6;--red:#c9253a;--line:#e6d5cd}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{padding-bottom:var(--ck,0px);background:var(--paper);color:var(--ink);font:16px/1.45 Geologica,system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 372px;overflow:hidden}
+h1,.big,.num{font-family:Geologica,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:500 16px/1.2 Geologica,sans-serif;color:inherit;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #3f7fd0;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+[hidden]{display:none!important}
+@media(max-width:820px){body{grid-template:52% minmax(0,1fr)/minmax(0,1fr)}}
+body.film{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.film aside{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{position:relative;overflow:hidden;background:linear-gradient(#8fb3d6,#f3b9a6 62%,#fbe6dc)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.top{position:absolute;left:18px;top:16px;right:76px;pointer-events:none}
+.top h1{font-size:clamp(22px,3.2vw,38px)}
+.top p{margin:6px 0 0;font-weight:500}
+.tools{position:absolute;right:14px;top:14px;display:grid;gap:8px}
+.tools button{padding:8px 10px;background:#fffaf6e8;font-size:14px}
+.tools button[aria-pressed=true]{background:var(--ink)}
+.say{position:absolute;left:18px;right:18px;bottom:16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;pointer-events:none}
+.say div{background:var(--paper);border-radius:14px;padding:12px 16px;max-width:470px}
+.say .big{font-size:clamp(20px,2.6vw,30px)}
+.say p{margin:5px 0 0;font-size:15px}
+.say.bad div{background:var(--red);color:#fff}
+.say button{pointer-events:auto;background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:820px){.say{left:10px;right:10px;bottom:10px;flex-wrap:nowrap;gap:8px}.say button{flex:0 0 96px;font-size:14px;padding:6px}.say .big{font-size:19px}.say div{padding:9px 12px}.say p{font-size:14px;line-height:1.3}.top{top:12px;left:14px}.top p{font-size:14px;margin-top:3px}}
+body.film .say .big{font-size:clamp(26px,7vw,44px)}
+</style>
+<main>
+  <canvas id="c" aria-label="3D-дом со стропильной крышей в разрезе"></canvas>
+  <div class="top"><h1>Сломай дом</h1><p id="sub">Сколько снега выдержит твоя крыша?</p></div>
+  <div class="tools"><button id="snd" aria-pressed="false">Звук</button><button id="film" aria-pressed="false">Съёмка</button></div>
+  <div class="say" id="say"><div role="status"><p class="big" id="v1">Загружаю дом…</p><p id="v2"></p></div><button id="again" hidden>Построить заново</button></div>
+</main>
+<style>
+aside{overflow-y:auto;padding:16px 18px 22px;border-left:1px solid var(--line)}
+aside section{padding-bottom:14px}
+.modes{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}
+.modes button{flex:none;font-size:15px}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go button{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;min-height:50px}
+.go button:disabled{opacity:.45;cursor:default}
+.go .wide{grid-column:1/-1}
+label.r{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-top:10px;font-weight:500}
+label.r b{font:600 16px Geologica,sans-serif}
+label.r small{grid-column:1/-1;color:var(--dim);font-size:13.5px;font-weight:400;order:3}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--red);cursor:pointer}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:6px}
+.seg button{font-size:15px;padding:6px 4px}
+.q{margin:12px 0 0;font-weight:500}
+.bar{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding-top:9px;font-size:15px}
+.bar i{grid-column:1/-1;height:12px;border-radius:6px;background:var(--rose);overflow:hidden}
+.bar i u{display:block;height:100%;width:0;background:#5d8f6b;border-radius:6px}
+h2{font:600 17px/1.2 Geologica,sans-serif;margin:8px 0 2px}
+details{border-top:1px solid var(--line);padding-top:10px;font-size:14.5px;color:var(--dim)}
+summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px}
+details p{margin:6px 0}
+#task{margin:0 0 10px}
+</style>
+<aside>
+  <div class="modes" id="modes"></div>
+  <p id="task" hidden></p>
+  <section class="go"><button id="bSnow">Снегопад</button><button id="bWind">Ураган</button><button id="bTest" class="wide" hidden>Проверить крышу</button></section>
+  <section id="loads">
+    <label class="r" for="snow">Снег на земле<b id="oSnow"></b><small id="hSnow"></small><input type="range" id="snow" min="0" max="1000" step="10"></label>
+    <label class="r" for="wind">Ветер, порывы<b id="oWind"></b><small id="hWind"></small><input type="range" id="wind" min="0" max="65" step="1"></label>
+  </section>
+  <section>
+    <h2>Крыша</h2>
+    <label class="r" for="step">Шаг стропил<b id="oStep"></b><input type="range" id="step" min="0.4" max="1.5" step="0.1"></label>
+    <label class="r" for="ang">Уклон<b id="oAng"></b><input type="range" id="ang" min="15" max="50" step="1"></label>
+    <p class="q">Доска, мм</p><div class="seg" id="sec"></div>
+    <p class="q">Крепление к мауэрлату</p><div class="seg" id="tie"></div>
+  </section>
+  <section>
+    <h2>Проверка по нормам</h2>
+    <div class="bar">Прочность<span id="pS"></span><i><u id="bS"></u></i></div>
+    <div class="bar">Прогиб<span id="pD"></span><i><u id="bD"></u></i></div>
+    <div class="bar">Отрыв ветром<span id="pT"></span><i><u id="bT"></u></i></div>
+    <p class="q">Доски на стропила: <span id="wood"></span></p>
+  </section>
+  <p class="q" style="margin:0 0 14px">Строишь дом? <a href="../proekt-krovli/" style="color:var(--red)">Проект крыши сделает Камалстрой</a></p>
+  <details><summary>Как считается</summary>
+    <p>Дом 8×10 м, стропило опирается на стену и на коньковый прогон, пролёт 4 м по горизонтали. Сосна 2 сорта.</p>
+    <p>Норма: снег с коэффициентом 1,4, уменьшение снега при уклоне больше 30° по СП 20, расчётное сопротивление изгибу 13 МПа по СП 64, прогиб не больше 1/200 пролёта.</p>
+    <p>Дом в игре ломается позже нормы: когда напряжение от фактической нагрузки доходит до 24 МПа. Разница между ними и есть запас.</p>
+    <p>Ветер и прочность креплений (гвозди 0,8 кН, уголки 5 кН на стропило) взяты условно. Прогиб на экране увеличен в 6 раз. Это игра, а не расчёт для стройки: настоящую крышу считает конструктор.</p>
+  </details>
+</aside>
+<script src="../lib/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), fmt=(x,n=0)=>x.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t, RAD=Math.PI/180;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- расчёт ---------- */
+const HALF=4, LEN=10, H=2.9, B=.05, E=1e7 /* кПа */, SECS=[150,200,250], TIES={nail:.8,angle:5};
+function calc(s){
+  const a=s.ang*RAD, l=HALF/Math.cos(a), h=s.sec/1000, W=B*h*h/6, I=B*h**3/12, c=Math.cos(a);
+  const mu=clamp((60-s.ang)/30,0,1), S=s.snow*.00981*mu, g=.35, w=.000613*s.wind**2, ce=clamp((s.ang-20)*.02,0,.7);
+  const sig=q=>q*s.step*l*l/8/W/1000;               // МПа
+  const real=sig(S*c*c+g*c+w*ce), des=sig(1.4*S*c*c+1.1*g*c+1.4*w*ce);
+  const f=5*(S*c*c+g*c+w*ce)*s.step*l**4/(384*E*I);
+  const up=Math.max(0,(w*1.1-g*c*.9-S*c*c)*s.step*l/2), cap=TIES[s.tie];
+  const n=Math.ceil(LEN/s.step-1e-6)+1;
+  return {l,f,n,nStr:des/13,nDef:f/(l/200),nTie:1.4*up/cap,brk:real/24,fly:up/cap,wood:n*2*(l+.12*l)*B*h};
+}
+const pc=v=>fmt(v>1?Math.max(101,Math.round(v*100)):v*100);
+const passes=r=>r.nStr<=1&&r.nDef<=1&&r.nTie<=1;
+const TASKS=[
+  {n:'Дача под Питером',snow:150,wind:24,t:'III снеговой район, 150 кг/м².'},
+  {n:'Снежный Урал',snow:250,wind:26,t:'V снеговой район, 250 кг/м².'},
+  {n:'Штормовой берег',snow:100,wind:42,t:'Снега мало, зато порывы 42 м/с.'},
+  {n:'Камчатка',snow:400,wind:40,t:'VIII снеговой район, 400 кг/м², и порывы 40 м/с.'}];
+for(const t of TASKS){t.best=1e9;
+  for(let k=4;k<=15;k++)for(let ang=15;ang<=50;ang++)for(const sec of SECS){
+    const r=calc({snow:t.snow,wind:t.wind,step:k/10,ang,sec,tie:'angle'});if(passes(r)&&r.wood<t.best)t.best=r.wood}}
+
+/* ---------- состояние ---------- */
+const st={snow:150,wind:8,step:.9,ang:35,sec:200,tie:'nail',mode:-1};
+let run=null, phase='ok', fail=null, tPh=0, creak=0, verdict=null, peak=0;
+
+function start(saved){ if(saved&&saved.st)Object.assign(st,saved.st); ui(); if(!window.THREE){$('v1').textContent='3D не загрузилось';$('v2').textContent='Проверь интернет и обнови страницу.';return} try{scene3d()}catch(e){console.error(e);$('v1').textContent='3D не запустилось';$('v2').textContent='В этом браузере выключен WebGL. Открой страницу в Chrome или Safari.'} }
+
+/* ---------- интерфейс ---------- */
+$('modes').innerHTML=['Свободно',...TASKS.map(t=>t.n)].map((n,i)=>`<button data-i="${i-1}">${n}</button>`).join('');
+$('sec').innerHTML=SECS.map(s=>`<button data-v="${s}">50×${s}</button>`).join('');
+$('tie').innerHTML='<button data-v="nail">Гвозди</button><button data-v="angle">Уголки</button>';
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.mode=+b.dataset.i;if(st.mode>=0){st.snow=0;st.wind=0}else{st.snow=150;st.wind=8}rebuild()};
+$('sec').onclick=e=>{const b=e.target.closest('button');if(b){st.sec=+b.dataset.v;design()}};
+$('tie').onclick=e=>{const b=e.target.closest('button');if(b){st.tie=b.dataset.v;design()}};
+for(const k of['snow','wind'])$(k).oninput=e=>{st[k]=+e.target.value;run=null;if(phase!=='ok')rebuild(true);ui()};
+for(const k of['step','ang'])$(k).oninput=e=>{st[k]=+e.target.value;design()};
+$('bSnow').onclick=()=>go('snow');$('bWind').onclick=()=>go('wind');$('bTest').onclick=()=>go('test');
+$('again').onclick=()=>rebuild();
+$('film').onclick=()=>{const f=document.body.classList.toggle('film');$('film').setAttribute('aria-pressed',f);$('film').textContent=f?'Выйти':'Съёмка';$('sub').textContent=f?'@azatik_stroit':'Сколько снега выдержит твоя крыша?';ui()};
+function calmLoads(){if(st.mode>=0){st.snow=0;st.wind=0}else{const r=calc(st);if(r.brk>=1||r.fly>=1){st.snow=0;st.wind=5}}}
+function design(){run=null;verdict=null;if(phase!=='ok'){rebuild()}else{if(st.mode>=0){st.snow=0;st.wind=0}ui();G.build&&G.build()}}
+function rebuild(keep){run=null;verdict=null;phase='ok';fail=null;creak=0;if(!keep)calmLoads();ui();G.build&&G.build(true)}
+function go(k){audioOn();const was=phase!=='ok';run=k;verdict=null;phase='ok';fail=null;creak=0;
+  if(k==='snow'){st.snow=0;st.wind=Math.min(st.wind,8)}else if(k==='wind'){st.wind=0;st.snow=0}else{st.snow=0;st.wind=0}
+  G.build&&G.build(was);ui()}
+const G={};
+function snowNote(v){const t=v/150;return v<20?'почти голая земля':`слой примерно ${fmt(v/3)} см, ${v<300?(v===150?'норма для Петербурга':v<150?'меньше нормы Петербурга':`${fmt(t,1)} нормы Петербурга`):`${fmt(t,1)} нормы Петербурга`}`}
+function windNote(v){return v<11?'слабый и свежий':v<17?'качаются деревья':v<25?'трудно идти, шторм':v<33?'сильный шторм':'ураган'}
+function ui(){
+  const r=calc(st), m=st.mode>=0?TASKS[st.mode]:null, down=phase!=='ok';
+  for(const k of['snow','wind','step','ang'])$(k).value=st[k];
+  $('oSnow').textContent=fmt(st.snow)+' кг/м²';$('hSnow').textContent=snowNote(Math.round(st.snow/10)*10);
+  $('oWind').textContent=fmt(st.wind)+' м/с';$('hWind').textContent=windNote(st.wind);
+  $('oStep').textContent=fmt(st.step*1000)+' мм';$('oAng').textContent=st.ang+'°';
+  document.querySelectorAll('#sec button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===st.sec));
+  document.querySelectorAll('#tie button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.tie));
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.mode));
+  $('loads').hidden=!!m;$('bSnow').hidden=$('bWind').hidden=!!m;$('bTest').hidden=!m;$('task').hidden=!m;
+  $('bSnow').disabled=$('bWind').disabled=$('bTest').disabled=!!run;
+  if(m)$('task').textContent=m.t+' Подбери крышу, которая проходит по нормам, и потрать меньше доски.';
+  for(const[k,v]of[['S',r.nStr],['D',r.nDef],['T',r.nTie]]){$('p'+k).textContent=pc(v)+' %';const b=$('b'+k);b.style.width=clamp(v*100,0,100)+'%';b.style.background=v>1?'#c9253a':v>.8?'#e08a2c':'#5d8f6b'}
+  $('wood').textContent=fmt(r.wood,2)+' м³, '+r.n*2+' шт.';
+  let a,b,bad=false;
+  if(phase==='fold'){bad=true;a=`Рухнула при ${fmt(fail.snow)} кг/м²`;b=`Это ${fmt(fail.snow/150,1)} нормы снега для Петербурга. Стропила 50×${st.sec} с шагом ${fmt(st.step*1000)} мм сломались в середине пролёта.`;
+    if(fail.wind>20)b=`Снег ${fmt(fail.snow)} кг/м² и ветер ${fmt(fail.wind)} м/с вместе сломали стропила 50×${st.sec}.`}
+  else if(phase==='fly'){bad=true;a=`Крышу сорвало при ${fmt(fail.wind)} м/с`;b=st.tie==='nail'?'Одних гвоздей не хватило. Поставь уголки и попробуй ещё раз.':'Даже уголки не удержали. Сделай шаг чаще: на каждый придётся меньше.'}
+  else if(verdict){a=verdict.a;b=verdict.b;bad=verdict.bad}
+  else if(r.brk>.85||r.fly>.85){a='Трещит!';b='До обрушения осталось совсем немного.'}
+  else if(!passes(r)){a='Стоит, но так нельзя';b=(r.nStr>1?'Прочность':r.nDef>1?'Прогиб':'Крепление')+' уже за пределом нормы. Держится только на запасе.'}
+  else if(run){a=run==='wind'?`Ветер ${fmt(st.wind)} м/с`:run==='snow'?`Снег ${fmt(st.snow)} кг/м²`:'Идёт проверка';b='Пока держит.'}
+  else if(m){a=m.n;b='Настрой крышу и жми «Проверить крышу».'}
+  else{a='Держит';b=`По нормам проходит, занято ${fmt(Math.max(r.nStr,r.nDef,r.nTie)*100)} %.`}
+  if(document.body.classList.contains('film')&&run&&run!=='test'){a=run==='wind'?`${fmt(st.wind)} м/с`:`${fmt(st.snow)} кг/м²`}
+  if($('v1').textContent!==a)$('v1').textContent=a;if($('v2').textContent!==b)$('v2').textContent=b;
+  $('say').classList.toggle('bad',bad);
+  const film=document.body.classList.contains('film');
+  $('again').hidden=!(down||verdict||(film&&!run));$('again').textContent=film&&!down&&!verdict?'Снегопад':'Построить заново';
+  $('again').onclick=film&&!down&&!verdict?()=>go(st.mode>=0?'test':'snow'):()=>rebuild();
+}
+function finish(){const r=calc(st);run=null;
+  if(st.mode<0){verdict={a:'Выстояла!',b:st.snow>500?'Тонна снега на квадратный метр, а крыша цела. Такое даже на Камчатке редкость.':'65 м/с, а крыша на месте.'};return}
+  const t=TASKS[st.mode];
+  if(!passes(r)){verdict={bad:true,a:'Устояла, но не сдана',b:(r.nStr>1?`Прочность занята на ${pc(r.nStr)} %`:r.nDef>1?`Прогиб ${pc(r.nDef)} % от допустимого`:`Крепление занято на ${pc(r.nTie)} %`)+'. По нормам нужно не больше 100 %.'};return}
+  const k=r.wood/t.best, stars=k<1.1?3:k<1.4?2:1;
+  verdict={a:['','Принято','Хорошо','Отлично'][stars]+' '+'★'.repeat(stars)+'☆'.repeat(3-stars),b:`Доски ушло ${fmt(r.wood,2)} м³, лучший вариант ${fmt(t.best,2)} м³.`}}
+
+/* ---------- звук ---------- */
+let AC=null,windG=null,mute=true;
+$('snd').onclick=()=>{mute=!mute;audioOn();$('snd').setAttribute('aria-pressed',!mute);if(windG&&mute)windG.gain.value=0};
+function audioOn(){if(mute||AC)return;try{AC=new(window.AudioContext||webkitAudioContext)();
+  const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AC.nz=n;
+  const s=AC.createBufferSource();s.buffer=n;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=.8;windG=AC.createGain();windG.gain.value=0;s.connect(f).connect(windG).connect(AC.destination);s.start()}catch(e){}}
+function burst(freq,dur,vol,type='bandpass'){if(!AC||mute)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=AC.nz;f.type=type;f.frequency.value=freq;f.Q.value=type==='bandpass'?3:.7;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t,Math.random());s.stop(t+dur)}
+function groan(v){if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter(),t=AC.currentTime,p=70+Math.random()*60;o.type='sawtooth';o.frequency.setValueAtTime(p,t);o.frequency.linearRampToValueAtTime(p*1.5,t+.35);f.type='bandpass';f.frequency.value=620;f.Q.value=5;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.1);g.gain.linearRampToValueAtTime(.001,t+.4);o.connect(f).connect(g).connect(AC.destination);o.start(t);o.stop(t+.45)}
+
+/* ---------- 3D ---------- */
+function scene3d(){
+  const T=THREE, cv=$('c'), R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;
+  const S=new T.Scene();S.fog=new T.Fog(0xf3cfc2,34,85);
+  const cam=new T.PerspectiveCamera(36,1,.1,200);
+  S.add(new T.HemisphereLight(0xcfe0f7,0xdfbcb0,.57));
+  const sun=new T.DirectionalLight(0xffdcc0,.72);sun.position.set(13,15,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-12,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;S.add(sun);
+  const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.9,...o});
+  const box=(x,y,z,m,p)=>{const o=new T.Mesh(new T.BoxGeometry(x,y,z),m);o.castShadow=o.receiveShadow=true;p&&p.add(o);return o};
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+  // земля, холмы
+  const gg=new T.PlaneGeometry(160,160,60,60);gg.rotateX(-Math.PI/2);
+  {const p=gg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),d=Math.hypot(x,z);p.setY(i,d<13?0:(Math.sin(x*.16)+Math.cos(z*.13+1))*.5*clamp((d-13)/14,0,1)+clamp((d-30)/40,0,1)*7*(z<8?1:0))}gg.computeVertexNormals()}
+  const ground=new T.Mesh(gg,M(0xf7f3f5));ground.receiveShadow=true;S.add(ground);
+  // ели
+  const trees=[],gm=M(0x35584f),sm=M(0xffffff),tm=M(0x5d4034);
+  for(let i=0;i<42;i++){const an=rnd()*Math.PI*2,d=15+rnd()*26,x=Math.cos(an)*d,z=Math.sin(an)*d;if(z>5&&d<60)continue;const g=new T.Group(),k=.8+rnd()*.9;
+    const tr=new T.Mesh(new T.CylinderGeometry(.16,.22,1,6),tm);tr.position.y=.5;g.add(tr);
+    for(let j=0;j<3;j++){const c=new T.Mesh(new T.ConeGeometry(1.5-j*.38,1.9,8),gm);c.position.y=1.6+j*1.15;c.castShadow=true;const w=new T.Mesh(new T.ConeGeometry(.95-j*.25,1.1,8),sm);w.position.y=2.06+j*1.15;g.add(c,w)}
+    g.position.set(x,d>30?clamp((d-30)/40,0,1)*6:-.1,z);g.scale.setScalar(k);S.add(g);trees.push({g,p:rnd()*6})}
+  // забор
+  const fm=M(0xa8795a);for(let i=0;i<34;i++){const f=box(.42,1.3+(i%2)*.06,.06,fm,S);f.position.set(-15+i*.62-(i>40?0:0),.6,-9.5)}
+  // снеговик
+  const man=new T.Group();for(const[r,y]of[[.62,.5],[.45,1.35],[.31,1.98]]){const s=new T.Mesh(new T.SphereGeometry(r,20,16),sm);s.position.y=y;s.castShadow=true;man.add(s)}
+  const nose=new T.Mesh(new T.ConeGeometry(.06,.34,8),M(0xe8772e));nose.rotation.x=Math.PI/2;nose.position.set(0,1.98,.42);man.add(nose);
+  const dk=M(0x231a2b);for(const[x,y,z]of[[-.11,2.08,.28],[.11,2.08,.28],[0,1.5,.44],[0,1.25,.45]]){const e=new T.Mesh(new T.SphereGeometry(.042,8,8),dk);e.position.set(x,y,z);man.add(e)}
+  man.position.set(6.6,0,5.2);man.rotation.y=.35;S.add(man);
+  const hat=new T.Group();{const a=new T.Mesh(new T.CylinderGeometry(.22,.25,.34,16),M(0xc9253a)),b=new T.Mesh(new T.CylinderGeometry(.4,.4,.04,18),M(0xc9253a));a.position.y=.18;hat.add(a,b)}S.add(hat);
+  let hatV=null;const hatHome=()=>{hatV=null;hat.position.set(6.6,2.22,5.2);hat.rotation.set(0,0,-.12)};hatHome();
+
+  // дом
+  const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#f1ece4';x.fillRect(0,0,256,256);
+    for(let r=0;r<4;r++)for(let k=-1;k<2;k++){x.fillStyle=['#efe9e0','#f5f0e9','#e9e2d8'][(r+k+3)%3];x.fillRect(k*128+(r%2)*64+1.5,r*64+1.5,125,61)}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;return t})();
+  const wallM=(w,h)=>{const t=tex.clone();t.needsUpdate=true;t.repeat.set(w/1.2,h/1);return M(0xffffff,{map:t})};
+  const house=new T.Group();S.add(house);
+  const base=box(8.7,.3,10.7,M(0xa9a3a6),house);base.position.y=.12;
+  const wood=M(0xc99561),win=new T.MeshStandardMaterial({color:0xffd98f,emissive:0xffb347,emissiveIntensity:.75}),frame=M(0x4a3b45);
+  const pivots=[];
+  function wall(w,x,z,ry){const p=new T.Group();p.position.set(x,.27,z);p.rotation.y=ry;p.userData.ry=ry;const m=box(w,H-.27,.35,wallM(w,H-.27),p);m.position.y=(H-.27)/2;house.add(p);pivots.push(p);return p}
+  const wl=wall(LEN+.35,-HALF,0,-Math.PI/2),wr=wall(LEN+.35,HALF,0,Math.PI/2),wf=wall(8-.35,0,LEN/2,0),wb=wall(8-.35,0,-LEN/2,Math.PI);
+  function window_(p,x,w=1.4,h=1.35,y=1.35){const f=box(w+.16,h+.16,.1,frame,p);f.position.set(x,y,.17);const g=box(w,h,.06,win,p);g.position.set(x,y,.21);const a=box(.07,h,.06,frame,p);a.position.set(x,y,.235);const b=box(w+.3,.07,.22,sm,p);b.position.set(x,y-h/2-.1,.26)}
+  window_(wf,-2.2);window_(wr,-3);window_(wr,0);window_(wr,3);window_(wl,-2.5);window_(wl,2.5);
+  {const d=box(1.05,2.1,.1,M(0x8a2f3d),wf);d.position.set(1.7,1.05,.19);const k=new T.Mesh(new T.SphereGeometry(.05,8,8),M(0xe8c66a));k.position.set(1.32,1.05,.27);wf.add(k);const s=box(1.8,.2,1,M(0xb9b2b4),wf);s.position.set(1.7,-.1,.65)}
+  const slab=box(8.3,.16,10.3,wood,house);slab.position.y=H-.06;
+  for(const x of[-HALF,HALF]){const b=box(.18,.16,10.3,wood,house);b.position.set(x,H+.06,0)}
+
+  // полосы крыши: стропила, кровля, снег
+  const roof=new T.Group();S.add(roof);
+  const US=[-.12];for(let i=0;i<=14;i++)US.push(i/14);const NU=US.length;
+  const IDX=[];for(let j=0;j<NU-1;j++)for(let k=0;k<4;k++){const a=j*4+k,b=j*4+(k+1)%4,c=a+4,d=b+4;IDX.push(a,b,c,b,d,c)}
+  IDX.push(0,2,1,0,3,2);{const q=(NU-1)*4;IDX.push(q,q+1,q+2,q,q+2,q+3)}
+  const rM=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,flatShading:true,side:T.DoubleSide}),cM=M(0x9d3340,{flatShading:true,side:T.DoubleSide,roughness:.55,metalness:.15}),nM=M(0xffffff,{flatShading:true,side:T.DoubleSide}),bM=M(0xd9ab78);
+  let strips=[],laths=[],ridge,posts=[],brkZ=0,drop=0;
+  const cA=new T.Color(0xd2a06c),cB=new T.Color(0xf0902a),cC=new T.Color(0xd01f2e),tc=new T.Color();
+  function strip(kind,side,z0,z1){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(NU*12),3));if(kind==='r')g.setAttribute('color',new T.BufferAttribute(new Float32Array(NU*12),3));g.setIndex(IDX);
+    const m=new T.Mesh(g,kind==='r'?rM:kind==='c'?cM:nM);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;roof.add(m);
+    strips.push({kind,side,z0,z1,m,zc:(z0+z1)/2,j:Math.random(),r1:.03+Math.random()*.08,r2:.02+Math.random()*.32,hit:false})}
+  const pt={x:0,y:0};
+  function P(o,u,off,a,l,f){const s=u*l,h=l/2;let x,y,n;
+    if(o.t1===undefined){n=a;x=HALF-s*Math.cos(a);y=H+.1+s*Math.sin(a);if(u>0)off-=f*Math.sin(Math.PI*u)}
+    else if(u<=.5){n=o.t1;x=HALF-s*Math.cos(n);y=H+.1+s*Math.sin(n)}
+    else{n=o.t2;x=HALF-h*Math.cos(o.t1)-(s-h)*Math.cos(n);y=H+.1+h*Math.sin(o.t1)+(s-h)*Math.sin(n)}
+    pt.x=o.side*(x+Math.sin(n)*off);pt.y=y+Math.cos(n)*off}
+  let vis={f:0,brk:0,snow:0};
+  function shape(){const a=st.ang*RAD,l=HALF/Math.cos(a),h=st.sec/1000,mu=clamp((60-st.ang)/30,0,1),th=vis.snow*mu/300;
+    for(const o of strips){const p=o.m.geometry.attributes.position,ar=p.array,f=vis.f*6*(.94+o.j*.12);let fold=o.t1!==undefined;
+      if(o.kind==='n'){o.m.visible=th*(fold?o.keep:1)>.012;if(!o.m.visible)continue}
+      for(let j=0;j<NU;j++){const u=US[j];let b0,b1;
+        if(o.kind==='r'){b0=0;b1=h}else if(o.kind==='c'){b0=h+.05;b1=h+.1}
+        else{b0=h+.1;const e=Math.min(1,(j)/1.6+.25,1)*(j===NU-1?1:1);b1=b0+Math.max(.01,th*e*(fold?o.keep:1)*(.92+.16*Math.sin(o.zc*2.1+j)))}
+        const q=j*12;P(o,u,b0,a,l,f);ar[q]=pt.x;ar[q+1]=pt.y;ar[q+2]=o.z0;ar[q+3]=pt.x;ar[q+4]=pt.y;ar[q+5]=o.z1;
+        P(o,u,b1,a,l,f);ar[q+6]=pt.x;ar[q+7]=pt.y;ar[q+8]=o.z1;ar[q+9]=pt.x;ar[q+10]=pt.y;ar[q+11]=o.z0;
+        if(o.kind==='r'){const k=clamp(vis.brk*4*Math.max(0,u)*(1-u),0,1);k<.5?tc.copy(cA).lerp(cB,k*2):tc.copy(cB).lerp(cC,k*2-1);const ca=o.m.geometry.attributes.color.array;for(let v=0;v<4;v++){ca[q+v*3]=tc.r;ca[q+v*3+1]=tc.g;ca[q+v*3+2]=tc.b}}}
+      p.needsUpdate=true;if(o.kind==='r')o.m.geometry.attributes.color.needsUpdate=true}
+    for(const b of laths){if(b.gone)continue;P(b.o,b.u,h+.025,a,l,vis.f*6);b.m.position.set(pt.x,pt.y,b.z);b.m.rotation.z=-b.o.side*(b.o.t1===undefined?a:b.u<.5?b.o.t1:b.o.t2)}
+    if(phase!=='fold'){ridge.position.set(0,H+HALF*Math.tan(a)-.02,0)}
+  }
+  G.build=anim=>{for(const o of strips){roof.remove(o.m);o.m.geometry.dispose()}for(const b of laths){roof.remove(b.m);b.m.geometry.dispose()}for(const b of posts){roof.remove(b);b.geometry.dispose()}if(ridge)roof.remove(ridge);strips=[];laths=[];posts=[];
+    roof.position.set(0,0,0);roof.rotation.set(0,0,0);fly=null;
+    const r=calc(st),n=r.n;for(let i=0;i<n;i++){const z=-LEN/2+LEN*i/(n-1);for(const s of[-1,1])strip('r',s,z-.035,z+.035)}
+    const c0=-5.45,c1=1.3,k=7;for(let i=0;i<k;i++)for(const s of[-1,1]){const a=lerp(c0,c1,i/k),b=lerp(c0,c1,(i+1)/k);strip('c',s,a,b);strip('n',s,a,b)}
+    for(const s of[-1,1])for(let i=0;i<9;i++){const m=box(.1,.04,4.1,bM,roof);laths.push({m,o:{side:s,r1:.05,r2:.12,zc:3.2,j:.5},u:-.08+i*.128,z:3.3})}
+    const y=HALF*Math.tan(st.ang*RAD);ridge=box(.16,.22,10.3,wood,roof);
+    for(const z of[-4.9,-1.6,1.7,4.9]){const p=box(.15,y-.1,.15,wood,roof);p.position.set(0,H+(y-.1)/2,z);posts.push(p)}
+    for(const p of pivots)p.rotation.set(0,p.userData.ry,0);win.emissiveIntensity=.75;hatHome();bits.length=0;drop=anim&&!calm?1:0;
+    if(anim){vis.snow=st.snow;vis.f=0;vis.brk=0}};
+
+  // обломки
+  const NB=260,im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),M(0xffffff),NB);im.castShadow=true;im.frustumCulled=false;S.add(im);const bits=[],D=new T.Object3D();
+  for(let i=0;i<NB;i++)im.setColorAt(i,tc.set(0xffffff));
+  function spit(x,y,z,snow,k=1){if(bits.length>=NB)bits.shift();const s=snow?.1+Math.random()*.26:.05;bits.push({x,y,z,vx:(Math.random()-.5)*5*k,vy:Math.random()*4.5*k,vz:(Math.random()-.5)*4*k,sx:s,sy:snow?s*.8:.04,sz:snow?s:.2+Math.random()*.5,r:Math.random()*6,w:(Math.random()-.5)*9,snow})}
+  // снег в воздухе и порывы
+  const NS=1100,sp=new Float32Array(NS*3);for(let i=0;i<NS;i++){sp[i*3]=(Math.random()-.5)*40;sp[i*3+1]=Math.random()*17;sp[i*3+2]=(Math.random()-.5)*36}
+  const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));const flakes=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.13,transparent:true,opacity:.95}));flakes.frustumCulled=false;S.add(flakes);
+  const NL=70,lp=new Float32Array(NL*6),lx=[];for(let i=0;i<NL;i++)lx.push([(Math.random()-.5)*44,.6+Math.random()*10,(Math.random()-.5)*20,.6+Math.random()*.8]);
+  const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(lp,3));const gust=new T.LineSegments(lg,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0}));gust.frustumCulled=false;S.add(gust);
+
+  // камера
+  const C={yaw:.62,pit:.2,zoom:1,idle:9,shake:0};let dragP=null;
+  cv.onpointerdown=e=>{dragP=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(_){ }C.idle=0};
+  cv.onpointermove=e=>{if(!dragP)return;C.yaw-=(e.clientX-dragP[0])*.006;C.pit=clamp(C.pit+(e.clientY-dragP[1])*.004,.04,1.1);dragP=[e.clientX,e.clientY];C.idle=0};
+  cv.onpointerup=cv.onpointercancel=()=>dragP=null;
+  cv.addEventListener('wheel',e=>{e.preventDefault();C.zoom=clamp(C.zoom*(1+e.deltaY*.001),.55,1.6)},{passive:false});
+  function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const ro=new ResizeObserver(size);ro.observe(cv.parentElement);size();
+
+  let fly=null,clock=0,cr=0,uiT=0;
+  function breakRoof(){phase='fold';tPh=0;fail={snow:st.snow,wind:st.wind};run=null;brkZ=1.5+Math.random()*3;C.shake=1;for(const b of laths)b.o.j=Math.random();for(const p of posts)p.v=0;
+    burst(1400,.25,1.1);setTimeout(()=>burst(900,.3,.9),130);setTimeout(()=>burst(90,1.4,1.6,'lowpass'),520);
+    const ym=H+HALF*Math.tan(st.ang*RAD)/2;for(let i=0;i<50;i++)spit((Math.random()<.5?-1:1)*2,ym,-5+Math.random()*10,false,1);ui()}
+  function ripRoof(){phase='fly';tPh=0;fail={snow:st.snow,wind:st.wind};run=null;C.shake=.7;fly={vx:0,vy:0,w:0};burst(1100,.4,1);setTimeout(()=>burst(120,1.2,1.2,'lowpass'),300);
+    for(let i=0;i<40;i++)spit(-4,H+.2,-5+Math.random()*10,false,.8);ui()}
+  function foldStep(t){const a=st.ang*RAD,mu=clamp((60-st.ang)/30,0,1),th=vis.snow*mu/300;let max=0;
+    const all=[...strips,...laths.map(b=>b.o)];
+    for(const o of all){const d=Math.abs(o.zc-brkZ)*.075+o.j*.08,s=Math.max(0,t-d);if(!s)continue;
+      const t1=a-5.2*s*s,t2=a+.5*Math.sin(Math.min(s*5,Math.PI))*.5-4.1*Math.max(0,s-.1)**2;
+      o.t1=Math.max(o.r1,t1);o.t2=Math.max(o.r2,t2);o.keep=clamp(1-s*.9,.3,1);
+      if(o.t1===o.r1&&!o.hit){o.hit=true;C.shake=Math.min(1,C.shake+.12);if(o.kind==='n'&&th>.05)for(let i=0;i<9;i++)spit(o.side*(1+Math.random()*3.4),H+.6,o.zc,true,1.25);else spit(o.side*2,H+.5,o.zc,false,1)}}
+    const s=Math.max(0,t-.28);ridge.position.y=Math.max(H+.55,H+HALF*Math.tan(a)-4.9*s*s);ridge.rotation.x=Math.min(.09,s*.2);
+    posts.forEach((p,i)=>{const k=Math.min(1.42,s*s*3.2)*(i%2?1:-1),y=HALF*Math.tan(a)-.1;p.rotation.x=k;p.position.y=H+.05+Math.cos(k)*y/2;p.position.z=[-4.9,-1.6,1.7,4.9][i]+Math.sin(k)*y/2*.6});
+    const tilt=clamp((t-.45)*.25,0,.1);wl.rotation.set(0,-Math.PI/2,0);wr.rotation.set(0,Math.PI/2,0);wl.rotateX(tilt);wr.rotateX(tilt*.8);
+    win.emissiveIntensity=t>.6?(t<1.1&&Math.random()<.5?.7:0):.75}
+  function tick(dt){
+    clock+=dt;C.idle+=dt;
+    // нагрузки
+    if(run&&phase==='ok'&&!drop){
+      if(run==='snow'){st.snow=Math.min(1000,st.snow+dt*(st.snow<150?70:85));if(st.snow>=1000)finish()}
+      else if(run==='wind'){st.wind=Math.min(65,st.wind+dt*6);if(st.wind>=65)finish()}
+      else{const m=TASKS[st.mode],k=dt/4;st.snow=Math.min(m.snow,st.snow+m.snow*k);if(st.snow>=m.snow)st.wind=Math.min(m.wind,st.wind+m.wind*k*1.3);if(st.wind>=m.wind){tPh+=dt;if(tPh>1.1&&calc(st).brk<1&&calc(st).fly<1){tPh=0;finish()}}else tPh=0}}
+    uiT+=dt;if((run||verdict)&&uiT>.09){uiT=0;ui()}
+    const r=calc(st),k=1-Math.exp(-dt*7);
+    if(phase!=='fold'){vis.snow=lerp(vis.snow,st.snow,k);vis.f=lerp(vis.f,Math.min(r.f,.075)*(phase==='fly'?.2:1),k);vis.brk=lerp(vis.brk,phase==='fly'?0:r.brk,k)}
+    if(drop){drop=Math.max(0,drop-dt*1.7);roof.position.y=drop*drop*3.2}
+    if(phase==='ok'&&!drop){const d=Math.max(r.brk,r.fly);if(d>.8){cr-=dt;if(cr<0){cr=.16+(1.1-Math.min(d,1))*2.4*Math.random();groan(.35);if(Math.random()<.5)burst(2200+Math.random()*1500,.06,.5);C.shake=Math.max(C.shake,.14)}}
+      if(d>=1){creak+=dt;if(creak>.55)r.brk>=r.fly?breakRoof():ripRoof()}else creak=0}
+    // замедление в момент обрушения
+    let sd=dt;if(phase!=='ok'){sd=dt*(tPh<.75?.42:1);if(tPh<6)tPh+=sd}
+    if(phase==='fold'&&tPh<3)foldStep(tPh);
+    if(phase==='fly'&&fly){const v=fail.wind;
+      if(tPh<.55){fly.a=tPh*tPh*1.5;roof.rotation.z=-fly.a;const c=Math.cos(fly.a),s=Math.sin(fly.a);roof.position.set(HALF-(HALF*c+H*s),H-(-HALF*-s*-1*-1+H*c)+0,0);roof.position.y=H-(H*c-HALF*s);fly.vx=v*.12;fly.vy=5.4;fly.w=-1.9}
+      else if(!fly.end){fly.vx+=sd*v*.12;fly.vy-=9.8*sd;roof.position.x+=fly.vx*sd;roof.position.y+=fly.vy*sd;roof.position.z-=sd*3.4;roof.rotation.z+=fly.w*sd;roof.rotation.y+=sd*.25;
+        const cy=roof.position.y+H*Math.cos(roof.rotation.z);if(cy<.9&&fly.vy<0){fly.end=true;C.shake=.8;burst(80,1,1.4,'lowpass');for(let i=0;i<50;i++)spit(roof.position.x+(Math.random()-.5)*7,.5,roof.position.z+(Math.random()-.5)*8,Math.random()<.7,1.3)}}
+      win.emissiveIntensity=.75}
+    if(phase!=='fly'||tPh<.1)shape();
+    // обломки
+    for(const b of bits){if(b.rest)continue;b.vy-=9.8*sd;b.x+=b.vx*sd;b.y+=b.vy*sd;b.z+=b.vz*sd;b.r+=b.w*sd;const inn=Math.abs(b.x)<4.1&&Math.abs(b.z)<5.1,fl=(inn&&b.y>H-.6?H+.1:0)+b.sy/2;if(b.y<fl){b.y=fl;b.vy*=-.22;b.vx*=.5;b.vz*=.5;b.w*=.4;if(Math.abs(b.vy)<.25)b.rest=true}}
+    for(let i=0;i<NB;i++){const b=bits[i];if(b){D.position.set(b.x,b.y,b.z);D.rotation.set(b.r,b.r*.7,b.r*.3);D.scale.set(b.sx,b.sy,b.sz);im.setColorAt(i,tc.set(b.snow?0xffffff:0xc08a55))}else D.scale.set(0,0,0);D.updateMatrix();im.setMatrixAt(i,D.matrix)}
+    im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;
+    // погода
+    const w=st.wind,dens=run==='snow'||run==='test'?1:clamp(st.snow/500,.12,.8);sg.setDrawRange(0,Math.round(NS*dens));
+    if(!calm)for(let i=0;i<NS;i++){sp[i*3]+=(w*.3+Math.sin(clock+i)*.4)*sd;sp[i*3+1]-=(1.6+(i%7)*.16)*sd;if(sp[i*3+1]<0)sp[i*3+1]=17;if(sp[i*3]>20)sp[i*3]-=40}sg.attributes.position.needsUpdate=true;
+    gust.material.opacity=clamp((w-9)/40,0,.75);for(let i=0;i<NL;i++){const q=lx[i];q[0]+=w*.55*q[3]*sd;if(q[0]>22)q[0]-=44;const L=.4+w*.055,y=q[1]+Math.sin(q[0]*.4+i)*.25;lp.set([q[0],y,q[2],q[0]+L,y+.04,q[2]],i*6)}lg.attributes.position.needsUpdate=true;
+    if(!calm)for(const t of trees)t.g.rotation.z=-(w*.0042+Math.sin(clock*(1.2+w*.07)+t.p)*w*.0016);
+    if(w>24&&!hatV)hatV={x:w*.2,y:3.4};if(hatV&&hat.position.x<60){hatV.y-=sd*5;hatV.x+=sd*w*.1;hat.position.x+=hatV.x*sd;hat.position.y=Math.max(.05,hat.position.y+hatV.y*sd);if(hat.position.y<=.06)hatV.y=Math.abs(hatV.y)*.6;hat.rotation.z-=sd*7}
+    if(windG&&!mute)windG.gain.value=clamp((w-4)/70,0,.7)*(.8+.2*Math.sin(clock*1.7));
+    // камера
+    if(!dragP&&C.idle>4&&!calm)C.yaw+=Math.cos(clock*.16)*dt*.018;
+    const asp=cam.aspect,dist=23*C.zoom*Math.max(1,1.22/asp*.98)*(asp<.75?.86:1);C.shake=Math.max(0,C.shake-dt*1.3);const sh=calm?0:C.shake*C.shake*.28;
+    const far=phase==='fly'?1.22:1;C.f=lerp(C.f||1,far,1-Math.exp(-dt*2));
+    cam.position.set(Math.sin(C.yaw)*Math.cos(C.pit)*dist*C.f+(Math.random()-.5)*sh,3+Math.sin(C.pit)*dist*C.f+(Math.random()-.5)*sh,Math.cos(C.yaw)*Math.cos(C.pit)*dist*C.f);
+    cam.lookAt(.3,asp<.75?1.6:asp<1.25?.9:2.1,0);R.render(S,cam)}
+  G.tick=tick;G.st=st;G.go=go;G.phase=()=>phase;G.cam=C;G.calc=calc;G.TASKS=TASKS;window.game=G;
+  G.build(true);ui();
+  let last=0;function loop(t){if(!G.stop){tick(Math.min(.05,(t-last)/1000||.016));last=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({st:{...st,...(phase!=='ok'?{snow:0,wind:0}:{})}}));
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body></html>
